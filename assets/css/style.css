@@ -846,7 +846,6 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .ar-view video, .ar-view #photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ar-view #photo { background: #eef0f0; }
-.ar-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .ar-hint {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3;
   background: rgba(15, 19, 24, 0.78); color: #fff; font-size: 12.5px; font-weight: 500;
@@ -905,3 +904,28 @@ h1, h2, h3, h4, p { margin: 0; }
   .media-block .thumb.model-thumb { height: 110px; }
   .edit-box .media-block { margin: 0 12px 14px; }
 }
+
+/* Cadre de détection (éléments HTML, plus léger qu’un canvas sur iPhone) */
+.ar-box {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  border: 4px solid var(--ar-yellow); border-radius: 10px;
+  box-shadow: 0 0 0 1.5px #0f1318, inset 0 0 0 1.5px #0f1318;
+  will-change: transform;
+}
+.ar-box-label {
+  position: absolute; left: -4px; bottom: calc(100% + 8px);
+  background: var(--ar-yellow); color: #0f1318; border: 2px solid #0f1318; border-radius: 6px;
+  padding: 4px 12px; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap;
+}
+.ar-box.label-inside .ar-box-label { top: 6px; bottom: auto; left: 6px; }
+.ar-box-edge .line {
+  position: absolute; left: 18%; right: 18%; bottom: -6px; height: 8px; border-radius: 4px;
+  background: var(--ar-yellow); box-shadow: 0 0 0 1.5px #0f1318; animation: ar-pulse 1s ease-in-out infinite;
+}
+.ar-box-edge .chip {
+  position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%);
+  background: rgba(15, 19, 24, .85); color: #fff; font-size: 12px; font-weight: 600;
+  padding: 5px 10px; border-radius: 13px; white-space: nowrap;
+}
+.ar-box.edge-inside .ar-box-edge .chip { top: auto; bottom: 14px; }
+.ar-screen p.ar-safe-note { color: var(--ar-yellow); font-size: 12px; margin-top: 10px; }

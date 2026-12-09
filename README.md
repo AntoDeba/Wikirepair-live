@@ -36,6 +36,8 @@ Ouvrez `…/wikirepair/guidage-ar/index.html` sur votre téléphone. GitHub Page
   - Sinon, le modèle tourne en **WASM SIMD**, sur plusieurs cœurs.
   - Le binaire WebGPU est découpé en deux fichiers (`.part0`, `.part1`), recollés au chargement.
 - **Multi-cœurs sur GitHub Pages** : `coi-serviceworker.min.js` ajoute les en-têtes COOP/COEP que GitHub Pages ne permet pas de configurer. À la première visite de la page AR, celle-ci se recharge une fois : c’est normal.
+- **Mode léger (iPhone, iPad)** : Safari sur iOS recharge la page quand elle consomme trop de mémoire. Le guidage y tourne donc sur un seul cœur, sans WebGPU, à environ 14 images par seconde. Le cadre jaune est dessiné en HTML plutôt que sur une grande zone d’image.
+- **Filet de sécurité** : si la page se recharge pendant une détection, sur n’importe quel appareil, le guidage repasse en mode léger pendant 24 h. Au deuxième rechargement, il passe en mode très léger : caméra en 640×480, environ 7 images par seconde.
 - **Auto-test** : au démarrage, le modèle est lancé sur la photo d’exemple. On vérifie ainsi que la batterie est bien trouvée et on mesure la vitesse.
 - **Confidentialité** : les images de la caméra ne quittent jamais le téléphone.
 - **Premier chargement** : environ 24 Mo (moteur WASM + modèle), ou 38 Mo avec WebGPU. Ensuite, tout est en cache.
@@ -45,9 +47,10 @@ Options d’URL pour tester :
 - `guidage-ar/index.html?photo` : détection sur la photo d’exemple, sans caméra ;
 - `guidage-ar/index.html?auto` : ouvre la caméra directement ;
 - `guidage-ar/index.html?backend=wasm` ou `?backend=webgpu` : force un moteur ;
+- `guidage-ar/index.html?safe=1` : force le mode léger ; `?safe=0` revient au mode normal et oublie les rechargements ;
 - `guidage-ar/index.html?debug` : affiche les mesures dans la console.
 
-Le temps d’inférence s’affiche sous l’image, par exemple « WebGPU · 14 ms » ou « WASM · 4 cœurs · 38 ms ».
+Le temps d’inférence s’affiche sous l’image, par exemple « WebGPU · 14 ms », « WASM · 4 cœurs · 38 ms » ou « WASM · 1 cœur · mode léger · 60 ms ».
 
 ## Tester en local
 

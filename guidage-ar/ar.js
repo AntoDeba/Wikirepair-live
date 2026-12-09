@@ -3,6 +3,10 @@
    Modèle : YOLO (Ultralytics) exporté en ONNX, entrée 1×3×320×320,
    sortie 1×5×2100 (cx, cy, w, h, score), sans NMS intégré.
    Inférence dans le navigateur avec onnxruntime-web (WebGPU ou WASM).
+
+   Mode léger (iPhone/iPad, ou après un redémarrage de la page) :
+   Safari sur iOS recharge la page quand elle consomme trop de mémoire.
+   On y utilise donc un seul cœur, sans WebGPU, avec une cadence limitée.
    ========================================================================== */
 
 const MODEL_URL = new URL("modele/best.onnx", import.meta.url).href;
@@ -18,13 +22,19 @@ const HOLD_MS = 450;       // durée pendant laquelle un cadre perdu reste affic
 const params = new URLSearchParams(location.search);
 const FORCE = params.get("backend"); // ?backend=wasm ou ?backend=webgpu pour forcer
 const DEBUG = params.has("debug");
+const SAFE = !!(window.AR_SAFE && window.AR_SAFE.safe);
+const LEVEL = (window.AR_SAFE && window.AR_SAFE.crashes) || 0;   // nombre de redémarrages récents
+const MIN_INTERVAL = LEVEL >= 2 ? 150 : SAFE ? 70 : 0;   // ms entre deux inférences (≈ 14 images/s en mode léger)
+const RUN_KEY = "wikirepair-ar-running";
 
 /* ---------- Éléments ---------- */
 const $ = (id) => document.getElementById(id);
-const view = $("view"), video = $("video"), photo = $("photo"), canvas = $("overlay");
-const ctx = canvas.getContext("2d");
+const view = $("view"), video = $("video"), photo = $("photo");
+const box = $("box"), boxLabel = $("box-label"), boxEdge = $("box-edge");
 const screens = { start: $("screen-start"), loading: $("screen-loading"), error: $("screen-error") };
 const hint = $("hint"), perf = $("perf"), live = $("live"), sourceLabel = $("source-label"), switchBtn = $("switch-source");
+
+if (LEVEL > 0) $("safe-note").hidden = false;
 
 /* ---------- Étapes ---------- */
 const STEPS = [
@@ -58,6 +68,9 @@ function renderStep() {
   $("step-text").textContent = s.text;
   $("step-warn").textContent = s.warn;
   $("prev").disabled = step === 0;
+  boxLabel.textContent = s.label;
+  boxEdge.hidden = !s.edge;
+  box.classList.toggle("has-edge", !!s.edge);
   const last = step === STEPS.length - 1;
   $("next").innerHTML = last
     ? 'Terminer <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
@@ -79,6 +92,12 @@ function fail(title, text) {
   $("error-text").textContent = text;
   show("error");
   hint.hidden = true;
+  box.hidden = true;
+}
+
+/* ---------- Mémorise qu’une détection tourne (pour repérer un rechargement forcé) ---------- */
+function markRunning(on) {
+  try { on ? localStorage.setItem(RUN_KEY, String(Date.now())) : localStorage.removeItem(RUN_KEY); } catch { /* stockage indisponible */ }
 }
 
 /* ==========================================================================
@@ -114,31 +133,31 @@ async function fetchWithProgress(url, onProgress) {
 function setLoading(title, ratio, text) {
   $("loading-title").textContent = title;
   const bar = $("loading-bar");
-  const box = bar.parentElement;
-  if (ratio < 0) { box.classList.add("indeterminate"); bar.style.width = ""; }
-  else { box.classList.remove("indeterminate"); bar.style.width = Math.round(ratio * 100) + "%"; }
+  const barBox = bar.parentElement;
+  if (ratio < 0) { barBox.classList.add("indeterminate"); bar.style.width = ""; }
+  else { barBox.classList.remove("indeterminate"); bar.style.width = Math.round(ratio * 100) + "%"; }
   if (text) $("loading-text").textContent = text;
 }
 
 /* Le binaire WebGPU (28,7 Mo) est découpé en deux morceaux de moins de 25 Mo,
    pour pouvoir être envoyé sur GitHub depuis le navigateur. On les recolle ici. */
 const GPU_PARTS = ["ort-wasm-simd-threaded.asyncify.wasm.part0", "ort-wasm-simd-threaded.asyncify.wasm.part1"];
+const GPU_SIZES = [15000000, 13747738];
 
 async function loadOrt(kind) {
   const mod = await import(kind === "webgpu" ? "./ort/ort.webgpu.min.mjs" : "./ort/ort.wasm.min.mjs");
   mod.env.wasm.wasmPaths = ORT_DIR;
   mod.env.logLevel = "error";
-  if (!self.crossOriginIsolated) mod.env.wasm.numThreads = 1;
+  if (SAFE || !self.crossOriginIsolated) mod.env.wasm.numThreads = 1;
   if (kind === "webgpu") {
-    const sizes = [15000000, 13747738];
-    const totalSize = sizes[0] + sizes[1];
+    const totalSize = GPU_SIZES[0] + GPU_SIZES[1];
     const parts = [];
     let done = 0;
     for (let i = 0; i < GPU_PARTS.length; i++) {
       parts.push(await fetchWithProgress(ORT_DIR + GPU_PARTS[i], (p) => {
-        if (p >= 0) setLoading("Chargement du moteur graphique…", (done + p * sizes[i]) / totalSize);
+        if (p >= 0) setLoading("Chargement du moteur graphique…", (done + p * GPU_SIZES[i]) / totalSize);
       }));
-      done += sizes[i];
+      done += GPU_SIZES[i];
     }
     const bin = new Uint8Array(parts[0].length + parts[1].length);
     bin.set(parts[0], 0);
@@ -147,6 +166,8 @@ async function loadOrt(kind) {
   }
   return mod;
 }
+// Une fois le moteur démarré, le binaire n’est plus utile : on libère la mémoire.
+function dropBinary() { if (ort && ort.env.wasm.wasmBinary) ort.env.wasm.wasmBinary = undefined; }
 
 /* Prétraitement partagé : letterbox 320×320 (gris 114), RGB, CHW, /255 */
 const prep = document.createElement("canvas");
@@ -207,7 +228,9 @@ async function infer(sess, src, sx, sy, sw, sh) {
   const ms = performance.now() - t0;
   const out = res[sess.outputNames[0]];
   const data = out.data instanceof Float32Array ? out.data : await out.getData();
-  return { dets: decode(data, lb), ms };
+  const dets = decode(data, lb);
+  try { out.dispose?.(); } catch { /* tenseur déjà libéré */ }
+  return { dets, ms };
 }
 
 /* Auto-test sur la photo d’exemple : vérifie le résultat et mesure la vitesse. */
@@ -236,9 +259,10 @@ async function selfTest(sess) {
 }
 
 async function createEngine(modelBytes) {
-  const opts = (ep) => ({ executionProviders: [ep], graphOptimizationLevel: "all" });
-  // 1) WebGPU si disponible, vérifié puis comparé au WASM
-  if (FORCE !== "wasm" && "gpu" in navigator) {
+  const opts = (ep) => ({ executionProviders: [ep], graphOptimizationLevel: "all", enableCpuMemArena: !SAFE });
+  // 1) WebGPU si disponible (hors mode léger), vérifié puis comparé au WASM
+  const tryGpu = FORCE === "webgpu" || (!SAFE && FORCE !== "wasm");
+  if (tryGpu && "gpu" in navigator) {
     try {
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
       const fallback = adapter && (adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter);
@@ -247,6 +271,7 @@ async function createEngine(modelBytes) {
         ort = await loadOrt("webgpu");
         setLoading("Préparation du moteur graphique…", -1);
         const gpu = await ort.InferenceSession.create(modelBytes, opts("webgpu"));
+        dropBinary();
         const tg = await selfTest(gpu);
         if (DEBUG) console.info("[AR] WebGPU", tg);
         if (tg.ok && (FORCE === "webgpu" || tg.ms < 25)) return { sess: gpu, name: "WebGPU" };
@@ -254,37 +279,40 @@ async function createEngine(modelBytes) {
         const cpu = await ort.InferenceSession.create(modelBytes, opts("wasm"));
         const tc = await selfTest(cpu);
         if (DEBUG) console.info("[AR] WASM", tc);
-        if (tg.ok && tg.ms <= tc.ms) { cpu.release?.(); return { sess: gpu, name: "WebGPU" }; }
-        gpu.release?.();
+        if (tg.ok && tg.ms <= tc.ms) { await cpu.release?.(); return { sess: gpu, name: "WebGPU" }; }
+        await gpu.release?.();
         if (tc.ok) return { sess: cpu, name: wasmName() };
       }
     } catch (e) {
       console.warn("[AR] WebGPU indisponible, repli sur WASM :", e);
     }
   }
-  // 2) WASM (SIMD, multi-cœurs si la page est isolée)
+  // 2) WASM (SIMD ; plusieurs cœurs si la page est isolée, un seul en mode léger)
   setLoading("Chargement du moteur…", -1);
   ort = await loadOrt("wasm");
   setLoading("Préparation du moteur…", -1);
   const sess = await ort.InferenceSession.create(modelBytes, opts("wasm"));
   const t = await selfTest(sess);
-  if (DEBUG) console.info("[AR] WASM", t);
+  if (DEBUG) console.info("[AR] WASM", t, { safe: SAFE });
   if (!t.ok) throw new Error("Le modèle ne reconnaît pas la batterie sur la photo de test.");
   return { sess, name: wasmName() };
 }
 function wasmName() {
   const n = ort?.env?.wasm?.numThreads;
-  const threads = self.crossOriginIsolated ? (n || Math.min(4, Math.ceil((navigator.hardwareConcurrency || 2) / 2))) : 1;
-  return `WASM · ${threads} cœur${threads > 1 ? "s" : ""}`;
+  const threads = SAFE || !self.crossOriginIsolated ? 1 : (n || Math.min(4, Math.ceil((navigator.hardwareConcurrency || 2) / 2)));
+  return `WASM · ${threads} cœur${threads > 1 ? "s" : ""}${LEVEL >= 2 ? " · mode très léger" : SAFE ? " · mode léger" : ""}`;
 }
 
 function ensureEngine() {
   if (!enginePromise) {
     enginePromise = (async () => {
       show("loading");
-      setLoading("Chargement du modèle…", 0, "Première visite : quelques dizaines de Mo à télécharger, ensuite gardés en cache.");
-      const bytes = await fetchWithProgress(MODEL_URL, (p) => setLoading("Chargement du modèle…", p));
+      setLoading("Chargement du modèle…", 0, SAFE
+        ? "Première visite : environ 25 Mo à télécharger, ensuite gardés en cache."
+        : "Première visite : quelques dizaines de Mo à télécharger, ensuite gardés en cache.");
+      let bytes = await fetchWithProgress(MODEL_URL, (p) => setLoading("Chargement du modèle…", p));
       const { sess, name } = await createEngine(bytes);
+      bytes = null;
       session = sess;
       backend = name;
     })().catch((e) => { enginePromise = null; throw e; });
@@ -319,7 +347,9 @@ async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
+      video: SAFE
+        ? { facingMode: { ideal: "environment" }, width: { ideal: LEVEL >= 2 ? 640 : 960 }, height: { ideal: LEVEL >= 2 ? 480 : 720 }, frameRate: { ideal: 30, max: 30 } }
+        : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
     });
   } catch (e) {
     const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
@@ -365,6 +395,7 @@ function engineFailed(e) {
 
 function stopCamera() {
   running = false;
+  markRunning(false);
   if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
   video.srcObject = null;
 }
@@ -385,7 +416,7 @@ let lastSeen = 0;
 let msAvg = 0;
 let lastStatus = "";
 
-function resetTrack() { track = shown = null; lastSeen = 0; msAvg = 0; }
+function resetTrack() { track = shown = null; lastSeen = 0; msAvg = 0; box.hidden = true; }
 
 function accept(dets, crop) {
   const now = performance.now();
@@ -399,14 +430,13 @@ function accept(dets, crop) {
                 x2: track.x2 + (b.x2 - track.x2) * a, y2: track.y2 + (b.y2 - track.y2) * a, s: b.s };
     } else {
       track = b;
-      if (!shown) shown = { ...b };
     }
     lastSeen = now;
   }
   const found = track && (mode === "photo" || now - lastSeen < HOLD_MS);
   hint.hidden = !!found;
-  const status = found ? `Batterie détectée · ${Math.round(track.s * 100)} %` : "Recherche de la batterie…";
-  if (status.split(" · ")[0] !== lastStatus) { live.textContent = status.split(" · ")[0]; lastStatus = status.split(" · ")[0]; }
+  const status = found ? "Batterie détectée" : "Recherche de la batterie…";
+  if (status !== lastStatus) { live.textContent = status; lastStatus = status; }
 }
 
 async function detectPhoto() {
@@ -423,12 +453,17 @@ async function detectPhoto() {
 function startLoop() {
   if (running) return;
   running = true;
+  markRunning(true);
   hint.textContent = "Pointez la caméra vers la batterie";
   hint.hidden = false;
   startRender();
+  let lastRun = 0;
   const tick = async () => {
     if (!running || mode !== "camera") return;
     if (document.hidden) { setTimeout(tick, 300); return; }
+    const wait = MIN_INTERVAL - (performance.now() - lastRun);
+    if (wait > 0) { setTimeout(() => requestAnimationFrame(tick), wait); return; }
+    lastRun = performance.now();
     if (video.readyState >= 2 && video.videoWidth) {
       const crop = visibleCrop(video.videoWidth, video.videoHeight);
       try {
@@ -445,101 +480,46 @@ function startLoop() {
   requestAnimationFrame(tick);
 }
 
-/* ---------- Rendu du cadre ---------- */
+/* ---------- Affichage du cadre (éléments HTML, plus léger qu’un canvas plein écran) ---------- */
 let rendering = false;
 function startRender() {
   if (rendering) return;
   rendering = true;
   const frame = () => {
-    drawOverlay();
+    updateBox();
     if (mode !== "idle") requestAnimationFrame(frame); else rendering = false;
   };
   requestAnimationFrame(frame);
 }
 
-function sizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  const w = Math.round(view.clientWidth * dpr), h = Math.round(view.clientHeight * dpr);
-  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  return dpr;
-}
-
-function roundRect(c, x, y, w, h, r) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
-}
-
-function drawOverlay() {
-  const dpr = sizeCanvas();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+let lastCss = "";
+function updateBox() {
   const now = performance.now();
   const persistent = mode === "photo";
   const alive = track && (persistent || now - lastSeen < HOLD_MS);
-  if (!alive) { shown = null; return; }
+  if (!alive) { shown = null; if (!box.hidden) box.hidden = true; lastCss = ""; return; }
   if (!shown) shown = { ...track };
-  // interpolation douce vers la cible
-  const a = persistent ? 1 : 0.35;
+  const a = persistent ? 1 : 0.35;   // interpolation douce vers la cible
   shown = {
     x1: shown.x1 + (track.x1 - shown.x1) * a, y1: shown.y1 + (track.y1 - shown.y1) * a,
     x2: shown.x2 + (track.x2 - shown.x2) * a, y2: shown.y2 + (track.y2 - shown.y2) * a,
   };
-  const fade = persistent ? 1 : Math.min(1, Math.max(0, 1 - (now - lastSeen - HOLD_MS * 0.6) / (HOLD_MS * 0.4)));
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.globalAlpha = fade;
-
   const vw = view.clientWidth, vh = view.clientHeight;
-  const x = Math.max(4, shown.x1), y = Math.max(4, shown.y1);
-  const w = Math.min(vw - 4, shown.x2) - x, h = Math.min(vh - 4, shown.y2) - y;
-  if (w < 8 || h < 8) return;
-  const r = 10;
-
-  // Cadre : contour sombre + trait jaune (comme la maquette)
-  ctx.lineJoin = "round";
-  roundRect(ctx, x, y, w, h, r);
-  ctx.strokeStyle = "#0f1318"; ctx.lineWidth = 7; ctx.stroke();
-  ctx.strokeStyle = "#ffe600"; ctx.lineWidth = 4; ctx.stroke();
-
-  // Étiquette
-  const s = STEPS[step];
-  ctx.font = "600 15px Inter, system-ui, sans-serif";
-  const tw = ctx.measureText(s.label).width;
-  const lw = tw + 28, lh = 32;
-  let lx = x - 1, ly = y - lh - 6;
-  if (ly < 4) ly = y + 8, lx = x + 8;           // pas de place au-dessus : à l’intérieur
-  lx = Math.min(lx, vw - lw - 4);
-  roundRect(ctx, lx, ly, lw, lh, 6);
-  ctx.fillStyle = "#ffe600"; ctx.fill();
-  ctx.strokeStyle = "#0f1318"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = "#0f1318";
-  ctx.textBaseline = "middle";
-  ctx.fillText(s.label, lx + 14, ly + lh / 2 + 1);
-
-  // Étape 2 : repère sur le bord inférieur (languette)
-  if (s.edge) {
-    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
-    ctx.strokeStyle = `rgba(255,230,0,${0.55 + 0.45 * pulse})`;
-    ctx.lineWidth = 8;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x + w * 0.18, y + h - 2);
-    ctx.lineTo(x + w * 0.82, y + h - 2);
-    ctx.stroke();
-    ctx.font = "600 12px Inter, system-ui, sans-serif";
-    const ew = ctx.measureText(s.edge).width + 20;
-    let ex = x + w / 2 - ew / 2, ey = y + h + 10;
-    if (ey + 26 > vh - 4) ey = y + h - 40;
-    roundRect(ctx, ex, ey, ew, 26, 13);
-    ctx.fillStyle = "rgba(15,19,24,.85)"; ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.fillText(s.edge, ex + 10, ey + 14);
+  const x = Math.max(3, shown.x1), y = Math.max(3, shown.y1);
+  const w = Math.min(vw - 3, shown.x2) - x, h = Math.min(vh - 3, shown.y2) - y;
+  if (w < 8 || h < 8) { box.hidden = true; return; }
+  const fade = persistent ? 1 : Math.min(1, Math.max(0, 1 - (now - lastSeen - HOLD_MS * 0.6) / (HOLD_MS * 0.4)));
+  const css = `${x.toFixed(1)}|${y.toFixed(1)}|${w.toFixed(1)}|${h.toFixed(1)}|${fade.toFixed(2)}`;
+  if (css !== lastCss) {
+    box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    box.style.width = w.toFixed(1) + "px";
+    box.style.height = h.toFixed(1) + "px";
+    box.style.opacity = fade.toFixed(2);
+    box.classList.toggle("label-inside", y < 44);
+    box.classList.toggle("edge-inside", y + h > vh - 44);
+    lastCss = css;
   }
-  ctx.globalAlpha = 1;
+  if (box.hidden) box.hidden = false;
 }
 
 /* ---------- Divers ---------- */
@@ -553,4 +533,4 @@ addEventListener("pagehide", stopCamera);
 // Raccourcis de test : ?auto (caméra directe), ?photo (photo d’exemple), ?debug
 if (params.has("auto")) startCamera();
 if (params.has("photo")) startPhoto();
-if (DEBUG) window.__ar = { get session() { return session; }, get backend() { return backend; }, get track() { return track; }, get ms() { return msAvg; } };
+if (DEBUG) window.__ar = { safe: SAFE, get session() { return session; }, get backend() { return backend; }, get track() { return track; }, get ms() { return msAvg; } };

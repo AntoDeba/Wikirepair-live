@@ -6,9 +6,38 @@
   <title>Guidage AR — Batterie du Fairphone 5 · WikiRepair</title>
   <meta name="description" content="Repérez la batterie du Fairphone 5 en direct avec la caméra. La détection s’exécute sur votre téléphone.">
   <meta name="theme-color" content="#ffffff">
-  <!-- Active l’isolation cross-origin (calcul multi-cœurs) sur GitHub Pages. Ces deux scripts doivent rester les premiers.
-       require-corp pour tous les navigateurs (Safari compris) : toutes les ressources de cette page sont sur le même domaine. -->
-  <script>window.coi = { coepCredentialless: () => false, quiet: true };</script>
+  <!-- Choix du mode, puis isolation cross-origin (calcul multi-cœurs) sur GitHub Pages.
+       Ces deux scripts doivent rester les premiers de la page.
+       Mode léger sur iPhone/iPad (Safari recharge la page si elle consomme trop de mémoire)
+       ou si la page a été rechargée de force pendant une détection : un seul cœur, sans WebGPU. -->
+  <script>
+    (function () {
+      var q = location.search, ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var crashes = 0, now = Date.now(), DAY = 24 * 3600 * 1000;
+      try {
+        var run = Number(localStorage.getItem("wikirepair-ar-running") || 0);
+        var c = JSON.parse(localStorage.getItem("wikirepair-ar-crashes") || "null");
+        if (c && now - c.t > DAY) c = null;
+        if (run > 0 && now - run < 30 * 60 * 1000) {          // la détection tournait et la page a disparu
+          c = { n: (c ? c.n : 0) + 1, t: now };
+          localStorage.setItem("wikirepair-ar-crashes", JSON.stringify(c));
+        }
+        crashes = c ? c.n : 0;
+        localStorage.removeItem("wikirepair-ar-running");
+        if (/[?&]safe=0/.test(q)) { crashes = 0; localStorage.removeItem("wikirepair-ar-crashes"); }
+      } catch (e) {}
+      var safe = ios || crashes > 0 || /[?&]safe=1/.test(q);
+      if (/[?&]safe=0/.test(q)) safe = false;
+      window.AR_SAFE = { safe: safe, ios: ios, crashes: crashes };
+      window.coi = {
+        coepCredentialless: function () { return false; },
+        shouldRegister: function () { return !safe; },
+        shouldDeregister: function () { return safe; },
+        quiet: true
+      };
+    })();
+  </script>
   <script src="coi-serviceworker.min.js"></script>
   <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -27,7 +56,10 @@
   <section class="ar-view" id="view" aria-label="Aperçu de la caméra">
     <video id="video" playsinline muted autoplay disablepictureinpicture></video>
     <img id="photo" alt="Photo d’exemple : Fairphone 5 sans sa coque arrière" hidden>
-    <canvas id="overlay" aria-hidden="true"></canvas>
+    <div class="ar-box" id="box" aria-hidden="true" hidden>
+      <span class="ar-box-label" id="box-label">batterie</span>
+      <span class="ar-box-edge" id="box-edge" hidden><span class="line"></span><span class="chip">languette ici</span></span>
+    </div>
 
     <div class="ar-hint" id="hint" hidden>Pointez la caméra vers la batterie</div>
 
@@ -35,6 +67,7 @@
       <span class="ar-screen-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></svg></span>
       <h2>Activez la caméra</h2>
       <p>La batterie est repérée en direct. La détection s’exécute sur votre téléphone&nbsp;: aucune image n’est envoyée.</p>
+      <p class="ar-safe-note" id="safe-note" hidden>Mode léger activé&nbsp;: la page avait redémarré pendant une détection.</p>
       <button type="button" class="btn btn-ar" id="start-camera">Activer la caméra</button>
       <button type="button" class="ar-link" id="start-photo">Essayer sur une photo d’exemple</button>
     </div>
