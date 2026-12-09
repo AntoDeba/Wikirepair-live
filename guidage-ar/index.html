@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guidage AR — Batterie du Fairphone 5 · WikiRepair</title>
+  <meta name="description" content="Repérez la batterie du Fairphone 5 en direct avec la caméra. La détection s’exécute sur votre téléphone.">
+  <meta name="theme-color" content="#ffffff">
+  <!-- Active l’isolation cross-origin (calcul multi-cœurs) sur GitHub Pages. Ces deux scripts doivent rester les premiers.
+       require-corp pour tous les navigateurs (Safari compris) : toutes les ressources de cette page sont sur le même domaine. -->
+  <script>window.coi = { coepCredentialless: () => false, quiet: true };</script>
+  <script src="coi-serviceworker.min.js"></script>
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="ar-page">
+<main class="ar" id="contenu">
+  <header class="ar-bar">
+    <a class="ar-icon-btn" href="../guide.html#medias" aria-label="Retour au guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></a>
+    <h1>Guidage AR</h1>
+    <a class="ar-icon-btn" href="../guide.html" aria-label="Fermer le guidage AR"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></a>
+  </header>
+
+  <p class="ar-desktop-tip">Astuce : ouvrez cette page sur votre téléphone pour filmer la batterie avec la caméra arrière.</p>
+
+  <section class="ar-view" id="view" aria-label="Aperçu de la caméra">
+    <video id="video" playsinline muted autoplay disablepictureinpicture></video>
+    <img id="photo" alt="Photo d’exemple : Fairphone 5 sans sa coque arrière" hidden>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+
+    <div class="ar-hint" id="hint" hidden>Pointez la caméra vers la batterie</div>
+
+    <div class="ar-screen" id="screen-start">
+      <span class="ar-screen-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></svg></span>
+      <h2>Activez la caméra</h2>
+      <p>La batterie est repérée en direct. La détection s’exécute sur votre téléphone&nbsp;: aucune image n’est envoyée.</p>
+      <button type="button" class="btn btn-ar" id="start-camera">Activer la caméra</button>
+      <button type="button" class="ar-link" id="start-photo">Essayer sur une photo d’exemple</button>
+    </div>
+
+    <div class="ar-screen" id="screen-loading" hidden>
+      <span class="ar-spinner" aria-hidden="true"></span>
+      <h2 id="loading-title">Chargement du modèle…</h2>
+      <div class="ar-progress" aria-hidden="true"><span id="loading-bar"></span></div>
+      <p id="loading-text">Première visite : environ 15 à 30&nbsp;Mo à télécharger, ensuite gardés en cache.</p>
+    </div>
+
+    <div class="ar-screen" id="screen-error" hidden>
+      <span class="ar-screen-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></svg></span>
+      <h2 id="error-title">Caméra indisponible</h2>
+      <p id="error-text"></p>
+      <button type="button" class="btn btn-ar" id="retry-camera">Réessayer</button>
+      <button type="button" class="ar-link" id="error-photo">Essayer sur une photo d’exemple</button>
+    </div>
+  </section>
+
+  <div class="ar-meta">
+    <span id="source-label">Aperçu AR · détection en direct sur l’appareil</span>
+    <span id="perf" class="ar-perf"></span>
+  </div>
+  <p class="ar-live sr-only" id="live" aria-live="polite"></p>
+  <button type="button" class="ar-switch" id="switch-source" hidden></button>
+
+  <section class="ar-step" aria-live="polite">
+    <p class="eyebrow blue" id="step-label">Batterie / Étape 1 sur 3</p>
+    <div class="ar-steps-bar" aria-hidden="true"><span id="step-bar"></span></div>
+    <h2 id="step-title">Repérez la batterie</h2>
+    <p id="step-text">La zone encadrée correspond à la batterie. Suivez les étapes du guide et leurs consignes de sécurité avant toute manipulation.</p>
+    <p class="warning" id="step-warn">Appareil éteint · aucune manipulation sous tension</p>
+  </section>
+
+  <nav class="ar-nav" aria-label="Étapes">
+    <button type="button" class="btn btn-outline ar-prev" id="prev" aria-label="Étape précédente" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg></button>
+    <button type="button" class="btn btn-primary ar-next" id="next">Étape suivante <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></button>
+  </nav>
+  <p class="ar-quit"><a href="../guide.html">Quitter l’AR et lire le guide</a></p>
+</main>
+<div class="toast-zone" aria-live="polite"></div>
+<script>
+  // Ouverte comme un simple fichier (double-clic), la page ne peut accéder ni à la caméra ni au modèle.
+  if (location.protocol === "file:") {
+    document.getElementById("screen-start").hidden = true;
+    document.getElementById("screen-error").hidden = false;
+    document.getElementById("error-title").textContent = "Ouvrez la page depuis une adresse web";
+    document.getElementById("error-text").textContent = "Le navigateur bloque la caméra et le modèle quand la page est ouverte comme un fichier. Utilisez la version publiée sur GitHub Pages, ou un petit serveur local (voir le README).";
+    document.getElementById("retry-camera").hidden = true;
+    document.getElementById("error-photo").hidden = true;
+  }
+</script>
+<script type="module" src="ar.js"></script>
+</body>
+</html>

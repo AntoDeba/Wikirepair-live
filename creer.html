@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Créer une page produit · WikiRepair</title>
+  <meta name="description" content="Composez un guide de réparation par chapitres, avec textes, images, vidéos et guidage AR.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+  <a class="logo" href="index.html" aria-label="WikiRepair, accueil">Wiki<span>Repair</span></a>
+  <div class="header-mobile">
+    <a href="compte.html">Compte</a>
+    <button class="menu-btn" type="button" aria-label="Ouvrir le menu" aria-controls="menu" aria-expanded="false" data-drawer-open><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg></button>
+  </div>
+  <form class="search" role="search" data-search autocomplete="off" onsubmit="return false">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+    <label class="sr-only" for="q">Rechercher</label>
+    <input id="q" type="search" placeholder="Rechercher un appareil, une panne, un guide…" aria-autocomplete="list" aria-controls="q-results">
+    <div class="search-results" id="q-results" role="listbox"></div>
+  </form>
+  <nav class="header-actions" aria-label="Actions">
+    <a href="#" data-demo="Les dons ne sont pas actifs dans cette démo.">Faire un don</a>
+    <a href="#" data-demo="Le site de démonstration existe seulement en français."><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></svg> FR</a>
+    <a href="compte.html">Mon compte</a>
+    <a class="btn btn-primary" href="creer.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg> Créer une page</a>
+  </nav>
+</header>
+<div class="layout">
+<div class="drawer-backdrop" data-drawer-close></div>
+<aside class="sidebar" id="menu" aria-label="Navigation du wiki">
+  <div class="drawer-close"><span class="logo">Wiki<span>Repair</span></span><button type="button" aria-label="Fermer le menu" data-drawer-close><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button></div>
+  <div class="sidebar-group">
+    <span class="eyebrow">Explorer le wiki</span>
+    <ul class="sidebar-nav">
+      <li><a href="index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /></svg> Tous les appareils</a></li>
+      <li><a href="guide.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg> Guides de réparation</a></li>
+      <li><a href="#" data-demo><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /> <path d="M20.054 15.987H3.946" /></svg> Diagnostic &amp; théorie</a></li>
+      <li><a href="#" data-demo><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></svg> Communauté</a></li>
+    </ul>
+  </div>
+  <div class="sidebar-group">
+    <span class="eyebrow">Par appareil</span>
+    <ul class="sidebar-nav plain">
+      <li><a href="guide.html">Téléphones</a></li>
+      <li><a href="#" data-demo>Ordinateurs portables</a></li>
+      <li><a href="#" data-demo>Tablettes</a></li>
+      <li><a href="#" data-demo>Ordinateurs de bureau</a></li>
+      <li><a href="#" data-demo>Composants PC</a></li>
+    </ul>
+  </div>
+  <hr>
+  <div class="sidebar-group">
+    <span class="eyebrow">Ressources</span>
+    <ul class="sidebar-nav plain">
+      <li><a href="#" data-demo>Bien débuter</a></li>
+      <li><a href="#" data-demo>Règles de contribution</a></li>
+      <li><a href="#" data-demo>Modifications récentes</a></li>
+      <li><a href="#" data-demo>Aide &amp; discussion</a></li>
+    </ul>
+  </div>
+  <div class="sidebar-group">
+    <span class="eyebrow">Contribuer</span>
+    <ul class="sidebar-nav contrib">
+      <li><a class="blue" href="creer.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg> Créer une page produit</a></li>
+      <li><a class="blue" href="modifier.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg> Modifier une section</a></li>
+      <li><a class="gray" href="compte.html">Mon compte &amp; mes commits</a></li>
+    </ul>
+  </div>
+  <div class="support-card">
+    <h3>Un savoir qui se partage.</h3>
+    <p>Une réparation documentée peut en débloquer des milliers.</p>
+    <a href="#" data-demo="Les dons ne sont pas actifs dans cette démo.">Soutenir WikiRepair <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+  </div>
+</aside>
+<main class="main" id="contenu">
+  <div class="main-inner">
+    <p class="breadcrumb">Contribuer<span class="sep">/</span>Créer une page produit</p>
+    <div class="page-hero">
+      <h1>Composez un vrai guide.</h1>
+      <p>Écrivez par chapitres, ajoutez des images et des vidéos. Le résultat devient une page dans les guides de réparation.</p>
+    </div>
+    <p class="notice">Exemple de compte autorisé · la création n’est pas disponible pour les nouveaux comptes.</p>
+
+    <div class="editor-grid">
+      <div>
+        <section class="card step-card" aria-labelledby="s1">
+          <h2 id="s1"><span class="n">01</span> Identifiez l’appareil</h2>
+          <div class="field-row">
+            <div class="field">
+              <label for="cat">Catégorie</label>
+              <select id="cat">
+                <option selected>Téléphones</option>
+                <option>Ordinateurs portables</option>
+                <option>Tablettes</option>
+                <option>Ordinateurs de bureau</option>
+                <option>Composants PC</option>
+              </select>
+            </div>
+            <div class="field"><label for="brand">Marque</label><input id="brand" value="Fairphone"></div>
+            <div class="field"><label for="model">Modèle</label><input id="model" value="Fairphone 5"></div>
+          </div>
+          <div class="field full"><label for="title">Titre de la page</label><input id="title" value="Fairphone 5 — remplacement de la batterie"></div>
+        </section>
+
+        <section class="step-block" aria-labelledby="s2">
+          <h2 class="step-title" id="s2"><span class="n">02</span> Synthétisez les informations</h2>
+          <p class="muted">Un éditeur complet : chapitres, paragraphes, références et médias insérés dans le contenu.</p>
+
+          <div class="card editor">
+            <div class="toolbar" role="toolbar" aria-label="Outils de l’éditeur">
+              <button type="button" data-demo="Seuls les paragraphes sont disponibles dans la démo.">Paragraphe <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></button>
+              <button type="button" class="b" data-cmd="bold" aria-label="Gras">B</button>
+              <button type="button" class="i" data-cmd="italic" aria-label="Italique">I</button>
+              <button type="button" data-demo="Les liens ne sont pas actifs dans la démo.">Lien</button>
+              <button type="button" data-cmd="ref">[1]</button>
+              <span class="spacer"></span>
+              <button type="button" class="add" data-add="chapter">+ Chapitre</button>
+              <button type="button" class="add" data-add="image">+ Image</button>
+              <button type="button" class="add" data-add="video">+ Vidéo</button>
+              <button type="button" class="add" data-add="onnx" title="Ajouter un réseau de neurones (.onnx)">+ Modèle .onnx</button>
+            </div>
+            <div class="editor-body" id="editor">
+              <div class="block intro" data-plan="Introduction" id="b-intro">
+                <p class="label">Introduction</p>
+                <div class="text" contenteditable="true" style="margin-left:0">Ce guide concerne la batterie du Fairphone 5, conçue pour être remplacée par l’utilisateur. Il suffit de retirer la coque arrière, puis de soulever la batterie par sa languette. [1]</div>
+              </div>
+
+              <div class="block chapter" id="b-1">
+                <div class="row"><span class="tag">H2</span><h3 contenteditable="true"><span class="n" contenteditable="false">01</span>Préparer le téléphone</h3><span class="ctrls"><button type="button" data-move="up" aria-label="Monter le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></button><button type="button" data-move="down" aria-label="Descendre le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></button><button type="button" data-move="delete" aria-label="Supprimer le chapitre" title="Supprimer le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg></button></span></div>
+                <div class="text" contenteditable="true">Débranchez tous les câbles, puis éteignez le téléphone&nbsp;: appuyez en même temps sur le bouton d’alimentation et sur le bouton volume haut.</div>
+                <p class="path">Bouton d’alimentation + Volume haut › Menu d’arrêt<br>› Éteindre</p>
+              </div>
+
+              <div class="block chapter" id="b-2">
+                <div class="row"><span class="tag">H2</span><h3 contenteditable="true"><span class="n" contenteditable="false">02</span>Retirer la coque arrière</h3><span class="ctrls"><button type="button" data-move="up" aria-label="Monter le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></button><button type="button" data-move="down" aria-label="Descendre le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></button><button type="button" data-move="delete" aria-label="Supprimer le chapitre" title="Supprimer le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg></button></span></div>
+                <div class="text" contenteditable="true">Glissez l’ongle ou une spatule sous l’encoche en bas à droite, puis soulevez la coque pour libérer les clips sur tout le pourtour. [1]</div>
+                <div class="codes">Encoche → coin inférieur droit <span class="muted">·</span> Clips → tout le pourtour<br>Languette → bord inférieur de la batterie</div>
+              </div>
+
+              <div class="block chapter" id="b-3">
+                <div class="row"><span class="tag">H2</span><h3 contenteditable="true"><span class="n" contenteditable="false">03</span>Changer la batterie</h3><span class="ctrls"><button type="button" data-move="up" aria-label="Monter le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></button><button type="button" data-move="down" aria-label="Descendre le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></button><button type="button" data-move="delete" aria-label="Supprimer le chapitre" title="Supprimer le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg></button></span></div>
+                <div class="text" contenteditable="true">Soulevez la batterie par sa languette, puis retirez-la. Engagez la nouvelle par son bord supérieur avant d’appuyer pour la mettre en place. Replacez la coque jusqu’au clic des clips.</div>
+              </div>
+
+              <div class="block chapter" id="b-4">
+                <div class="row"><span class="tag">H2</span><h3 contenteditable="true"><span class="n" contenteditable="false">04</span>Images, vidéos et repérage AR</h3><span class="ctrls"><button type="button" data-move="up" aria-label="Monter le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></button><button type="button" data-move="down" aria-label="Descendre le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></button><button type="button" data-move="delete" aria-label="Supprimer le chapitre" title="Supprimer le chapitre"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg></button></span></div>
+                <div class="card media-block">
+                  <div class="thumb"><img src="assets/img/fairphone5-batterie-600.jpg" alt="Batterie du Fairphone 5, coque arrière retirée"></div>
+                  <div>
+                    <p class="kind">Image · alignement dans l’article</p>
+                    <h4>Batterie du Fairphone 5</h4>
+                    <p class="meta">Coque arrière retirée<br>Photo WikiRepair · image de démonstration</p>
+                    <div class="acts"><button type="button" data-demo="Le remplacement d’image n’est pas actif dans la démo.">Remplacer</button><button type="button" data-demo="Les légendes ne sont pas modifiables dans la démo.">Légende</button><button type="button" data-remove>Supprimer</button></div>
+                  </div>
+                </div>
+                <div class="card media-block">
+                  <div class="thumb video-ph"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></div>
+                  <div>
+                    <p class="kind">Vidéo YouTube</p>
+                    <h4>Associer une vidéo à ce chapitre</h4>
+                    <p class="meta">URL YouTube <span>·</span> chapitre ou horodatage</p>
+                    <div class="acts"><button type="button" data-demo="L’ajout de vidéos n’est pas actif dans la démo.">Ajouter une légende et une source</button></div>
+                  </div>
+                </div>
+                <div class="card media-block model-block">
+                  <div class="thumb" style="display:grid;place-items:center;background:#0f1318;height:100px"><span style="border:2px solid var(--ar-yellow);border-radius:6px;width:56px;height:64px;position:relative"><span style="position:absolute;top:-13px;left:-2px;background:var(--ar-yellow);color:#0f1318;font-size:8px;font-weight:700;padding:1px 4px;border-radius:3px">batterie</span></span></div>
+                  <div>
+                    <p class="kind">Réseau de neurones · ONNX</p>
+                    <h4>best.onnx — détection de la batterie</h4>
+                    <p class="meta">9,7 Mo · 1 classe : FairPhone battery<br>Exécuté sur le téléphone du lecteur, pour le guidage AR</p>
+                    <div class="acts"><button type="button" data-onnx-pick>Remplacer le fichier</button><a href="guidage-ar/index.html">Tester le guidage ↗</a></div>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="add-block" id="add-block">+ Ajouter un bloc de contenu</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card refs-card" aria-labelledby="s3" style="margin-top:32px;padding:18px 12px">
+          <h2 class="step-title" id="s3"><span class="n">03</span> Références de la page</h2>
+          <ol id="refs">
+            <li><a href="https://www.ifixit.com/Guide/Fairphone+5+Battery+Replacement/168819" target="_blank" rel="noopener">[1] iFixit — Fairphone 5 Battery Replacement</a></li>
+            <li class="gray">[2] Fairphone — capacité de la batterie du Fairphone 5 (4 200 mAh)</li>
+          </ol>
+          <button type="button" class="add-link" id="add-ref">+ Ajouter une référence</button>
+        </section>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-demo="Brouillon enregistré (simulation).">Enregistrer le brouillon</button>
+          <a class="btn btn-primary" href="guide.html">Prévisualiser Guide et médias <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        </div>
+      </div>
+
+      <aside class="aside" aria-label="Aide à la rédaction">
+        <nav class="card plan" aria-label="Plan de la page">
+          <span class="eyebrow">Plan de la page</span>
+          <ol id="plan"></ol>
+        </nav>
+        <div class="card card-tint side-cta">
+          <h3>Écrire ici. Lire comme un wiki.</h3>
+          <p>Le sommaire suit vos chapitres.<br>Les médias restent au bon endroit<br>et les références sont conservées.</p>
+          <a class="btn btn-outline btn-block" href="guide.html">Voir Guide et médias <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        </div>
+        <div class="card side-cta">
+          <h3>Une structure, pas une limite.</h3>
+          <p>Ajoutez autant de blocs que nécessaire.</p>
+          <p>Les nouveaux comptes peuvent lire et modifier les pages non protégées après connexion, mais ne peuvent pas créer de page au départ.</p>
+          <p class="link-strong" style="margin:18px 0 0;font-weight:500">La publication dépend des droits du compte.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+</div>
+<footer class="site-footer">
+  <span class="logo-sm">WikiRepair</span>
+  <span>Le savoir de la réparation, accessible à tous.</span>
+  <nav aria-label="Liens de pied de page">
+    <a href="#" data-demo>À propos</a><span class="dot">•</span>
+    <a href="#" data-demo="Les dons ne sont pas actifs dans cette démo.">Faire un don</a><span class="dot">•</span>
+    <a href="#" data-demo>Confidentialité</a>
+  </nav>
+</footer>
+<div class="toast-zone" aria-live="polite"></div>
+<script src="assets/js/site.js" defer></script>
+<script src="assets/js/creer.js" defer></script>
+</body>
+</html>
