@@ -68,6 +68,7 @@ N’ouvrez pas les fichiers par double-clic (adresse en `file://`) : le navigate
 - Procédure : [iFixit — Fairphone 5 Battery Replacement](https://www.ifixit.com/Guide/Fairphone+5+Battery+Replacement/168819).
 - Capacité de 4 200 mAh : [Fairphone — How to optimize battery life on your Fairphone](https://support.fairphone.com/hc/en-us/articles/10380972881681).
 - Au moins 800 cycles de charge : [Fairphone — How we made our fairest battery yet for the Fairphone 5](https://www.fairphone.com/stories/how-we-made-our-fairest-battery-yet-for-the-fairphone-5).
+- Vidéo du chapitre 04 : [« Je démonte (et remonte) le Fairphone 5 », GuiPoM - G. testé !](https://www.youtube.com/watch?v=UFq8l8JkwMo), intégrée depuis YouTube. Le lecteur (youtube-nocookie.com) ne se charge qu’au clic : avant, seule la miniature est affichée. Pour changer de vidéo, remplacez l’identifiant `UFq8l8JkwMo` dans `guide.html`, `modifier.html` et `creer.html`. La vidéo ne se lance pas si la page est ouverte par double-clic : YouTube demande une vraie adresse web.
 - Photo de la fiche appareil : « Fairphone 5 Modularity » par Fairphone, Wikimedia Commons, CC BY-SA 2.0. Elle est chargée depuis `upload.wikimedia.org`. Si elle ne charge pas, la photo locale prend le relais.
 - Photo de la batterie (`assets/img/fairphone5-batterie.jpg`) : tirée de la maquette WikiRepair.
 - Les noms (Camille, Nora, Malik…), les commits et les scores sont des données d’exemple.

@@ -146,6 +146,22 @@
     }
   });
 
+  /* ---------- Vidéo YouTube : le lecteur (youtube-nocookie) ne se charge qu’au clic ---------- */
+  document.addEventListener("click", (e) => {
+    const frame = e.target.closest(".yt-frame[data-yt]:not(.playing)");
+    if (!frame) return;
+    const id = frame.getAttribute("data-yt");
+    const title = frame.querySelector(".yt-title")?.textContent || "Vidéo YouTube";
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1`;
+    iframe.title = title;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.classList.add("playing");
+    frame.replaceChildren(iframe);
+  });
+
   /* ---------- Sommaire : section en cours ---------- */
   const tocLinks = [...document.querySelectorAll("[data-toc] a[href^='#']")];
   if (tocLinks.length && "IntersectionObserver" in window && !document.body.hasAttribute("data-toc-fixed")) {
